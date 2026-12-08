@@ -1,0 +1,25 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencies
+        run: sudo apt-get update && sudo apt-get install -y build-essential libncurses-dev bc cpio rsync unzip wget file
+      - name: Get Buildroot
+        run: |
+          wget https://buildroot.org/downloads/buildroot-2025.02.tar.gz
+          tar xf buildroot-2025.02.tar.gz
+      - name: Build
+        run: |
+          cd buildroot-2025.02
+          make qemu_x86_64_defconfig
+          cat ../lunara.fragment >> .config
+          echo "BR2_ROOTFS_OVERLAY=\"$GITHUB_WORKSPACE/overlay\"" >> .config
+          make olddefconfig
+          make -j$(nproc)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lunaraos
+          path: buildroot-2025.02/output/images/
